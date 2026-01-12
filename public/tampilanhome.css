@@ -1,0 +1,73 @@
+:root {
+    --earth-dark: #4a403a;
+    --earth-medium: #8d7b68;
+    --earth-sage: #a7ad94;
+    --earth-sand: #f3eee3;
+    --earth-clay: #c18a74;
+    --white: #ffffff;
+}
+
+body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--earth-sand); margin: 0; color: var(--earth-dark); overflow-x: hidden; }
+
+.hero { 
+    background: linear-gradient(rgba(74,64,58,0.5), rgba(74,64,58,0.5)), 
+    url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1350&q=80'); 
+    height: 350px; color: var(--white); display: flex; flex-direction: column; 
+    align-items: center; justify-content: center; background-size: cover; text-align: center; 
+}
+
+.search-container-v3 { 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    gap: 15px; 
+    margin-top: -30px; 
+    padding: 0 20px;
+    flex-wrap: wrap;
+}
+
+.input-circle { 
+    background: var(--white); 
+    padding: 5px 20px; 
+    border-radius: 50px; 
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+    flex: 1;
+    min-width: 200px; 
+    max-width: 450px; 
+    border: 1px solid rgba(141, 123, 104, 0.2); 
+    display: flex;
+    align-items: center;
+}
+
+.input-circle input { 
+    width: 100%; 
+    border: none; 
+    outline: none; 
+    background: transparent; 
+    padding: 15px 5px; 
+    font-size: 14px; 
+    color: var(--earth-dark);
+    text-overflow: ellipsis;
+}
+
+.btn-search-main { 
+    padding: 18px 40px; 
+    background: var(--earth-clay); 
+    color: white; 
+    border: none; 
+    border-radius: 50px; 
+    font-weight: 700; 
+    cursor: pointer; 
+    transition: 0.3s;
+    white-space: nowrap; 
+}
+
+.btn-search-main:hover { background: var(--earth-dark); transform: translateY(-3px); }
+
+.container { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; padding: 60px 10%; }
+
+.card { background: var(--white); border-radius: 20px; padding: 25px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); border-top: 6px solid var(--earth-sage); }
+
+.badge { background: var(--earth-sand); color: var(--earth-medium); font-size: 10px; padding: 5px 12px; border-radius: 50px; font-weight: bold; text-transform: uppercase; }
+
+.btn-profile-top { position:fixed; top:20px; right:20px; z-index:100; background: var(--earth-sage); color: white; border: none; padding: 12px 25px; border-radius: 50px; cursor: pointer; }

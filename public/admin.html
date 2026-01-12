@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Management Console | Zenithora</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="tampilanadmin.css">
+</head>
+<body>
+
+    <div class="admin-container">
+        <header class="admin-header">
+            <div class="title-group">
+                <h1>Users Console</h1>
+                <p>Otoritas manajemen database Zenithora</p>
+            </div>
+            
+            <div class="nav-actions">
+                <button onclick="window.location.href='index.html'" class="btn-nav">Beranda</button>
+                <button onclick="logout()" class="btn-logout-top">Logout</button>
+            </div>
+        </header>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th width="8%">ID</th>
+                        <th width="20%">Identity</th>
+                        <th width="22%">Email Access</th>
+                        <th width="35%">API Access Key</th>
+                        <th width="15%" style="text-align: center;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="userTable">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function fetchUsers() {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch('/api/admin/users', { 
+                    headers: {'Authorization': `Bearer ${token}`} 
+                });
+                const result = await res.json();
+                
+                if(result.success) {
+                    const tbody = document.getElementById('userTable');
+                    tbody.innerHTML = result.data.map(u => {
+                        const roleLabel = u.role === 'admin' ? 
+                            '<span class="badge-admin">MASTER</span>' : 
+                            '<span class="badge-user">EXPLORER</span>';
+
+                        return `
+                        <tr>
+                            <td><span class="id-text">#${u.id}</span></td>
+                            <td style="font-weight:700;">${u.username}</td>
+                            <td style="opacity: 0.7;">${u.email}</td>
+                            <td>
+                                ${u.role === 'admin' ? 
+                                '<span style="opacity:0.3; font-style:italic; font-size:12px;">No Key Required</span>' : 
+                                `<div class="api-key-text" title="${u.apiKey}">${u.apiKey}</div>`}
+                            </td>
+                            <td style="text-align: center;">
+                                ${u.role !== 'admin' ? 
+                                    `<button class="btn-terminate" onclick="terminateUser(${u.id})">Terminate</button>` : 
+                                    roleLabel}
+                            </td>
+                        </tr>`;
+                    }).join('');
+                } else {
+                    window.location.href = 'index.html';
+                }
+            } catch (err) {
+                console.error("System Error:", err);
+            }
+        }
+
+        async function terminateUser(id) {
+            if(!confirm("Hapus pengguna secara permanen?")) return;
+            const res = await fetch(`/api/admin/users/${id}`, { 
+                method: 'DELETE', 
+                headers: {'Authorization': `Bearer ${localStorage.getItem('token')}`} 
+            });
+            const result = await res.json();
+            if(result.success) fetchUsers();
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'auth.html';
+        }
+        
+        window.onload = fetchUsers;
+    </script>
+</body>
+</html>

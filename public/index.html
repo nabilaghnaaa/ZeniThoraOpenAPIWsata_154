@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - Zenithora</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="tampilanhome.css">
+    <link rel="stylesheet" href="tampilanprofile.css">
+    <style>
+        #adminBtn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: #c18a74;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: none;
+        }
+        #adminBtn:hover {
+            background: #4a403a;
+            transform: translateY(-2px);
+        }
+
+        .btn-regen-key {
+            background: #c18a74;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: 0.3s ease;
+        }
+        .api-section { text-align: center; }
+    </style>
+</head>
+<body>
+    <script>
+        if (!localStorage.getItem('token')) { window.location.href = 'auth.html'; }
+    </script>
+
+    <button id="adminBtn" onclick="window.location.href='admin.html'">🛠 Admin Panel</button>
+    
+    <button id="mainProfileBtn" onclick="toggleProfile()" class="btn-profile-top">👤 Profile</button>
+
+    <div class="hero">
+        <h1>Halo, <span id="userHello"></span></h1>
+        <p>Makan Enak dimanapun semau mu!</p>
+    </div>
+
+    <div class="search-container-v3">
+        <div class="input-circle" id="apiKeyInputWrapper">
+            <input type="text" id="inputUserKey" placeholder="Tempel API Key User...">
+        </div>
+        <div class="input-circle">
+            <input type="text" id="cityInput" placeholder="Ketik nama kota...">
+        </div>
+        <button onclick="search()" class="btn-search-main">Cari Destinasi</button>
+    </div>
+
+    <div class="container" id="results"></div>
+
+    <div id="profileOverlay">
+        <div class="profile-card-inner">
+            <div class="profile-header-new">
+                <img src="aset/logo_zeni.png" alt="Logo Zenithora" class="profile-logo-img">
+                <div class="profile-user-info">
+                    <h2 id="profUser">Username</h2>
+                    <p id="profEmail">email@example.com</p>
+                </div>
+            </div>
+            <div class="profile-divider"></div>
+            <div class="profile-body-new">
+                <div class="api-section">
+                    <label class="label-key-new">YOUR API KEY</label>
+                    <div class="key-container-new">
+                        <input type="text" id="myApiKey" readonly placeholder="API Key">
+                        <button onclick="copyKey()" class="btn-copy-new" title="Salin Key">📋</button>
+                    </div>
+                    <button onclick="regenKey()" class="btn-regen-key">Generate New API Key</button>
+                    <p class="hint-text-new">*Gunakan key terbaru ini pada kolom pencarian dashboard</p>
+                </div>
+            </div>
+            <div class="profile-footer-new">
+                <button onclick="logout()" class="btn-logout-new">Logout</button>
+                <button onclick="toggleProfile()" class="btn-close-new">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadData() {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch('/api/profile', { 
+                    headers: {'Authorization': `Bearer ${token}`} 
+                });
+                const result = await res.json();
+                
+                if(result.success) {
+                    const user = result.data;
+                    document.getElementById('userHello').innerText = user.username;
+
+                    if(user.email === 'RajaAdmin@AdminZT.com' || user.role === 'admin') {
+                        document.getElementById('adminBtn').style.display = 'block';
+                        
+                        document.getElementById('mainProfileBtn').style.display = 'none';
+                        document.getElementById('apiKeyInputWrapper').style.display = 'none';
+                        
+                        const overlay = document.getElementById('profileOverlay');
+                        if(overlay) overlay.remove();
+
+                        localStorage.setItem('role', 'admin');
+                    } else {
+                        document.getElementById('profUser').innerText = user.username;
+                        document.getElementById('profEmail').innerText = user.email;
+                        document.getElementById('myApiKey').value = user.apiKey;
+                        localStorage.setItem('internalKey', user.apiKey);
+                        localStorage.setItem('role', 'user');
+                    }
+                } else { logout(); }
+            } catch (err) { logout(); }
+        }
+
+        async function regenKey() {
+            const token = localStorage.getItem('token');
+            const res = await fetch('/api/profile/regenerate-key', { 
+                method: 'PATCH',
+                headers: {'Authorization': `Bearer ${token}`} 
+            });
+            const result = await res.json();
+            if(result.success) {
+                document.getElementById('myApiKey').value = result.apiKey;
+                localStorage.setItem('internalKey', result.apiKey);
+                alert("API Key baru berhasil dibuat!");
+            }
+        }
+
+        async function search() {
+            const city = document.getElementById('cityInput').value;
+            const role = localStorage.getItem('role');
+            const token = localStorage.getItem('token');
+
+            if(role !== 'admin') {
+                const inputKey = document.getElementById('inputUserKey').value;
+                const validKey = localStorage.getItem('internalKey');
+                if(!inputKey) return alert("Isi API Key User dulu!");
+                if(inputKey !== validKey) return alert("API Key tidak valid!");
+            }
+
+            if(!city) return alert("Isi nama kota!");
+
+            const container = document.getElementById('results');
+            container.innerHTML = "<h3 style='text-align:center;'>⏳ Mencari...</h3>";
+
+            const res = await fetch(`/api/search?kota=${city}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const result = await res.json();
+            if(result.success) {
+                container.innerHTML = "";
+                result.data.forEach(p => {
+                    container.innerHTML += `<div class="card"><span class="badge">${p.kinds}</span><h3>${p.name}</h3><p>📍 ${p.dist}</p></div>`;
+                });
+            }
+        }
+
+        function toggleProfile() { 
+            const overlay = document.getElementById('profileOverlay');
+            if(overlay) overlay.classList.toggle('profile-open'); 
+        }
+        function copyKey() { 
+            const el = document.getElementById('myApiKey'); 
+            el.select(); 
+            document.execCommand('copy'); 
+            alert('Tersalin!'); 
+        }
+        function logout() { localStorage.clear(); window.location.href = 'auth.html'; }
+        
+        window.onload = loadData;
+    </script>
+</body>
+</html>
